@@ -1,0 +1,155 @@
+{
+  "name": "01 - Enviar contenido a aprobación (Telegram)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "contenido-listo",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "webhook-contenido-listo",
+      "name": "Contenido listo (webhook)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [200, 300]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "duplicateItem": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id",
+              "name": "id",
+              "type": "string",
+              "value": "={{ $json.id || $now.toMillis() }}"
+            },
+            {
+              "id": "tipo",
+              "name": "tipo",
+              "type": "string",
+              "value": "={{ $json.tipo }}"
+            },
+            {
+              "id": "producto",
+              "name": "producto",
+              "type": "string",
+              "value": "={{ $json.productoNombre }}"
+            },
+            {
+              "id": "imagenUrl",
+              "name": "imagenUrl",
+              "type": "string",
+              "value": "={{ $json.imagenUrl }}"
+            },
+            {
+              "id": "caption",
+              "name": "caption",
+              "type": "string",
+              "value": "=📢 Nuevo anuncio para revisar\n\nProducto: {{ $json.productoNombre }}\nTipo: {{ $json.tipo }}\nTexto: {{ $json.texto }}\n\n¿Lo publicamos?"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-preparar-mensaje",
+      "name": "Preparar mensaje",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [420, 300]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "sendPhoto",
+        "chatId": "={{ $env.TELEGRAM_GROUP_ID }}",
+        "binaryData": false,
+        "photoUrl": "={{ $json.imagenUrl }}",
+        "caption": "={{ $json.caption }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "✅ Aprobar",
+                    "additionalFields": {
+                      "callback_data": "=approve:{{ $json.id }}"
+                    }
+                  },
+                  {
+                    "text": "❌ Rechazar",
+                    "additionalFields": {
+                      "callback_data": "=reject:{{ $json.id }}"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {}
+      },
+      "id": "telegram-enviar-aprobacion",
+      "name": "Enviar a Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [640, 300],
+      "credentials": {
+        "telegramApi": {
+          "id": "TU_CREDENCIAL_TELEGRAM",
+          "name": "Bot TúCompara"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "value": "TU_ID_DE_GOOGLE_SHEET"
+        },
+        "sheetName": {
+          "value": "pendientes"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $('Preparar mensaje').item.json.id }}",
+            "tipo": "={{ $('Preparar mensaje').item.json.tipo }}",
+            "producto": "={{ $('Preparar mensaje').item.json.producto }}",
+            "imagenUrl": "={{ $('Preparar mensaje').item.json.imagenUrl }}",
+            "estado": "pendiente",
+            "telegramMessageId": "={{ $json.message_id }}",
+            "fecha": "={{ $now.toISO() }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "sheets-guardar-pendiente",
+      "name": "Guardar como pendiente",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [860, 300],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "TU_CREDENCIAL_GOOGLE",
+          "name": "Google Sheets - TúCompara"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Contenido listo (webhook)": {
+      "main": [[{ "node": "Preparar mensaje", "type": "main", "index": 0 }]]
+    },
+    "Preparar mensaje": {
+      "main": [[{ "node": "Enviar a Telegram", "type": "main", "index": 0 }]]
+    },
+    "Enviar a Telegram": {
+      "main": [[{ "node": "Guardar como pendiente", "type": "main", "index": 0 }]]
+    }
+  }
+}

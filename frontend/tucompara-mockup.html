@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TúCompara — Compara antes de comprar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0F2E2B;
+    --paper:#F6F3EC;
+    --paper-2:#EFEADE;
+    --teal:#1E5C52;
+    --teal-dark:#123832;
+    --yellow:#F5C242;
+    --brick:#C4402A;
+    --line: rgba(15,46,43,0.16);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Inter', sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .display{ font-family:'Archivo Black', sans-serif; }
+  .mono{ font-family:'IBM Plex Mono', monospace; }
+
+  a{ color:inherit; text-decoration:none; }
+  img{ max-width:100%; display:block; }
+
+  .wrap{ max-width:1180px; margin:0 auto; padding:0 28px; }
+
+  /* subtle paper texture */
+  body{
+    background-image:
+      radial-gradient(circle at 1px 1px, rgba(15,46,43,0.06) 1px, transparent 0);
+    background-size: 22px 22px;
+  }
+
+  /* ---------- NAV ---------- */
+  header.nav{
+    position:sticky; top:0; z-index:50;
+    background:var(--paper);
+    border-bottom:1px solid var(--line);
+  }
+  .nav-inner{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:18px 28px; max-width:1180px; margin:0 auto;
+  }
+  .logo{ display:flex; align-items:center; gap:10px; }
+  .logo-mark{
+    width:34px; height:34px; background:var(--ink);
+    display:flex; align-items:center; justify-content:center;
+    position:relative;
+  }
+  .logo-mark::before{
+    content:"";
+    position:absolute; inset:5px;
+    background: repeating-linear-gradient(90deg, var(--yellow) 0 2px, transparent 2px 4px);
+  }
+  .logo-text{ font-size:19px; letter-spacing:-0.02em; }
+  .logo-text b{ font-weight:800; }
+  .logo-text .accent{ color:var(--brick); }
+
+  nav.links{ display:flex; gap:32px; font-size:14.5px; font-weight:500; }
+  nav.links a{ opacity:0.75; transition:opacity .15s; }
+  nav.links a:hover{ opacity:1; }
+
+  .btn{
+    display:inline-flex; align-items:center; gap:8px;
+    padding:11px 20px; font-weight:700; font-size:14px;
+    border:2px solid var(--ink); cursor:pointer;
+    transition: transform .12s ease;
+  }
+  .btn-primary{ background:var(--ink); color:var(--paper); }
+  .btn-primary:hover{ transform:translate(-2px,-2px); box-shadow:4px 4px 0 var(--brick); }
+  .btn-ghost{ background:transparent; }
+
+  /* ---------- HERO ---------- */
+  .hero{ padding:72px 0 40px; }
+  .hero-grid{
+    display:grid; grid-template-columns:1.05fr 0.95fr; gap:56px; align-items:center;
+  }
+  .eyebrow{
+    display:inline-flex; align-items:center; gap:8px;
+    font-family:'IBM Plex Mono', monospace; font-size:12.5px; letter-spacing:0.06em;
+    text-transform:uppercase; color:var(--teal-dark); margin-bottom:22px;
+  }
+  .eyebrow::before{ content:"●"; color:var(--brick); font-size:10px; }
+
+  /* ---------- BOXING SCENE ---------- */
+  .hero-visual{ display:flex; flex-direction:column; gap:22px; }
+
+  .boxing-scene{
+    background:#fff; border:1px solid var(--line);
+    box-shadow: 8px 8px 0 var(--brick);
+    padding:14px 14px 10px;
+    cursor:pointer; user-select:none;
+  }
+  .boxing-scene svg{ width:100%; height:auto; display:block; }
+  .boxing-hint{
+    margin-top:8px; font-size:11px; letter-spacing:0.03em; text-align:center;
+    color:rgba(15,46,43,0.5); font-family:'IBM Plex Mono', monospace;
+  }
+
+  .fighter{ transform-box: fill-box; transform-origin: bottom center; }
+  .punch-arm{ transform-box: fill-box; transform-origin: center; }
+
+  /* click-triggered punch: attacker's arm shoots forward and back, once */
+  .punch-left.is-punching{ animation: punchLeftOnce .45s cubic-bezier(.25,.7,.35,1) 1; }
+  .punch-right.is-punching{ animation: punchRightOnce .45s cubic-bezier(.25,.7,.35,1) 1; }
+  @keyframes punchLeftOnce{
+    0%, 100%{ transform:translateX(0); }
+    55%{ transform:translateX(40px); }
+  }
+  @keyframes punchRightOnce{
+    0%, 100%{ transform:translateX(0); }
+    55%{ transform:translateX(-40px); }
+  }
+
+  /* click-triggered reaction: defender's whole body recoils back, then bounces forward and settles */
+  .fighter-left.is-hit{ animation: hitRecoilLeft .6s ease-out 1; }
+  .fighter-right.is-hit{ animation: hitRecoilRight .6s ease-out 1; }
+  @keyframes hitRecoilLeft{
+    0%{ transform:translateX(0) rotate(0deg); }
+    28%{ transform:translateX(-22px) rotate(-5deg); }
+    50%{ transform:translateX(8px) rotate(2deg); }
+    70%{ transform:translateX(-9px) rotate(-1deg); }
+    100%{ transform:translateX(0) rotate(0deg); }
+  }
+  @keyframes hitRecoilRight{
+    0%{ transform:translateX(0) rotate(0deg); }
+    28%{ transform:translateX(22px) rotate(5deg); }
+    50%{ transform:translateX(-8px) rotate(-2deg); }
+    70%{ transform:translateX(9px) rotate(1deg); }
+    100%{ transform:translateX(0) rotate(0deg); }
+  }
+
+  .head-badge{
+    transform-box: fill-box; transform-origin: center;
+    animation: badgePulse 1.8s ease-in-out infinite;
+  }
+  .badge-amazon{ animation-delay:0s; }
+  .badge-meli{ animation-delay:.6s; }
+  @keyframes badgePulse{
+    0%, 100%{ transform:scale(1); }
+    50%{ transform:scale(1.14); }
+  }
+
+  .spectator{ transform-box: fill-box; transform-origin: bottom center; animation: idleBob 3s ease-in-out infinite; }
+  @keyframes idleBob{
+    0%, 100%{ transform:translateY(0); }
+    50%{ transform:translateY(-2px); }
+  }
+
+  /* start-lights sequence, F1-style: 5 lights on, then "lights out and away" */
+  .start-lights{
+    display:inline-flex; align-items:center; gap:10px;
+    background:var(--ink); padding:10px 14px; margin-bottom:20px;
+  }
+  .start-lights .bulbs{ display:flex; gap:7px; }
+  .start-lights .bulb{
+    width:11px; height:11px; border-radius:50%;
+    background: rgba(196,64,42,0.18);
+    border:1.5px solid rgba(196,64,42,0.35);
+    animation: bulbCycle 8s infinite;
+  }
+  .start-lights .bulb:nth-child(1){ animation-delay:0s; }
+  .start-lights .bulb:nth-child(2){ animation-delay:.32s; }
+  .start-lights .bulb:nth-child(3){ animation-delay:.64s; }
+  .start-lights .bulb:nth-child(4){ animation-delay:.96s; }
+  .start-lights .bulb:nth-child(5){ animation-delay:1.28s; }
+  @keyframes bulbCycle{
+    0%{ background:rgba(196,64,42,0.18); border-color:rgba(196,64,42,0.35); box-shadow:none; }
+    3%{ background:var(--brick); border-color:var(--brick); box-shadow:0 0 10px var(--brick); }
+    56%{ background:var(--brick); border-color:var(--brick); box-shadow:0 0 10px var(--brick); }
+    59%{ background:rgba(196,64,42,0.12); border-color:rgba(196,64,42,0.25); box-shadow:none; }
+    100%{ background:rgba(196,64,42,0.12); border-color:rgba(196,64,42,0.25); box-shadow:none; }
+  }
+  .start-lights .signal{
+    font-family:'IBM Plex Mono', monospace; font-size:10.5px; letter-spacing:0.08em;
+    color:rgba(246,243,236,0.55); text-transform:uppercase;
+    animation: signalText 8s infinite;
+  }
+  @keyframes signalText{
+    0%, 55%{ color:rgba(246,243,236,0.55); }
+    59%, 75%{ color:var(--yellow); }
+    100%{ color:rgba(246,243,236,0.55); }
+  }
+
+  h1.hero-title{
+    font-size:58px; line-height:0.98; letter-spacing:-0.015em;
+    margin-bottom:22px;
+    display:inline-block;
+    animation: heroLaunch 8s infinite;
+    will-change: transform, filter;
+  }
+  h1.hero-title .line2{ color:var(--teal); }
+
+  @keyframes heroLaunch{
+    0%, 3%{ transform:translateX(-16px) scale(0.95); filter:blur(0px); }
+    9%{ transform:translateX(-18px) scale(0.95); }
+    17%{ transform:translateX(-14px) scale(0.95); }
+    25%{ transform:translateX(-18px) scale(0.95); }
+    33%{ transform:translateX(-14px) scale(0.95); }
+    41%{ transform:translateX(-18px) scale(0.95); }
+    49%{ transform:translateX(-14px) scale(0.95); }
+    56%{ transform:translateX(-16px) scale(0.95); filter:blur(0px); }
+    64%{ transform:translateX(6px) scale(1.04); filter:blur(3px); }
+    70%{ transform:translateX(0) scale(1.01); filter:blur(0px); }
+    76%, 96%{ transform:translateX(0) scale(1); filter:blur(0px); }
+    100%{ transform:translateX(-16px) scale(0.95); filter:blur(0px); }
+  }
+
+  .hero-sub{
+    font-size:17px; line-height:1.55; color:rgba(15,46,43,0.72);
+    max-width:460px; margin-bottom:34px;
+  }
+
+  /* search block */
+  .search-card{
+    background:var(--ink); padding:22px; max-width:520px;
+  }
+  .mode-toggle{
+    display:inline-flex; background:rgba(246,243,236,0.1); padding:4px; margin-bottom:16px;
+  }
+  .mode-toggle button{
+    font-family:'IBM Plex Mono', monospace; font-size:12.5px; font-weight:500;
+    padding:8px 16px; border:none; background:transparent; color:rgba(246,243,236,0.55);
+    cursor:pointer; letter-spacing:0.03em;
+  }
+  .mode-toggle button.active{ background:var(--yellow); color:var(--ink); font-weight:600; }
+
+  .search-row{ display:flex; gap:0; }
+  .search-row input{
+    flex:1; border:none; padding:15px 16px; font-size:15px; font-family:'Inter';
+    background:var(--paper); color:var(--ink);
+  }
+  .search-row input::placeholder{ color:rgba(15,46,43,0.4); }
+  .search-row button{
+    background:var(--yellow); border:none; padding:0 22px; font-weight:800;
+    font-size:14px; cursor:pointer; color:var(--ink);
+  }
+  .search-hint{
+    margin-top:12px; font-size:12.5px; color:rgba(246,243,236,0.5); font-family:'IBM Plex Mono', monospace;
+  }
+
+  /* ticket / signature comparison card */
+  .ticket{
+    background:#fff;
+    border:1px solid var(--line);
+    position:relative;
+    box-shadow: 8px 8px 0 var(--teal-dark);
+  }
+  .ticket-head{
+    display:flex; justify-content:space-between; align-items:flex-start;
+    padding:20px 22px 16px; border-bottom:1.5px dashed var(--line);
+  }
+  .ticket-head .pname{ font-weight:700; font-size:15px; margin-bottom:4px; }
+  .ticket-head .pcat{ font-size:12px; color:rgba(15,46,43,0.55); font-family:'IBM Plex Mono', monospace; }
+  .stamp-col{ display:flex; flex-direction:column; align-items:flex-end; gap:10px; }
+  .stamp{
+    font-family:'IBM Plex Mono', monospace; font-size:11px; font-weight:600;
+    color:var(--brick); border:1.5px solid var(--brick); padding:4px 8px;
+    transform:rotate(6deg); letter-spacing:0.04em;
+  }
+  .ref-photo{
+    width:64px; height:64px; background:var(--paper-2);
+    border:1px solid var(--line); display:flex; align-items:center; justify-content:center;
+    cursor:pointer; overflow:hidden; position:relative;
+    animation: refPulse 2.6s ease-in-out infinite;
+    transition: transform .22s cubic-bezier(.2,.8,.2,1), box-shadow .22s ease;
+  }
+  .ref-photo:hover, .ref-photo:focus-visible{
+    animation-play-state: paused;
+    transform: scale(1.45);
+    box-shadow: 4px 4px 0 var(--teal-dark);
+    z-index:5;
+  }
+  @keyframes refPulse{
+    0%, 100%{ transform:scale(1); box-shadow:none; }
+    50%{ transform:scale(1.09); box-shadow:2px 2px 0 var(--teal-dark); }
+  }
+  .ref-photo svg{ width:34px; height:34px; }
+  .ref-photo-label{
+    font-family:'IBM Plex Mono', monospace; font-size:9.5px; color:rgba(15,46,43,0.4);
+    text-align:right; letter-spacing:0.03em;
+  }
+  .ticket-rows{ padding:6px 22px; }
+  .trow{
+    display:grid; grid-template-columns:22px 1fr auto auto; align-items:center;
+    gap:12px; padding:14px 0; border-bottom:1px solid var(--line);
+  }
+  .trow:last-child{ border-bottom:none; }
+  .trow .dot{ width:9px; height:9px; border-radius:50%; }
+  .dot.amazon{ background:#F2A93C; }
+  .dot.meli{ background:#FFE01B; border:1.5px solid #D9C400; }
+  .dot.ali{ background:#E8484F; }
+  .store-name{ font-size:14px; font-weight:600; }
+  .store-meta{ font-size:11.5px; color:rgba(15,46,43,0.5); font-family:'IBM Plex Mono', monospace; }
+  .price{ font-family:'IBM Plex Mono', monospace; font-weight:600; font-size:16px; text-align:right; }
+  .price.best{ color:var(--teal); }
+  .badge-best{
+    font-size:9.5px; font-family:'IBM Plex Mono', monospace; background:var(--teal);
+    color:#fff; padding:2px 6px; letter-spacing:0.04em; margin-left:8px;
+  }
+  .ticket-foot{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:16px 22px; background:var(--paper-2);
+  }
+  .barcode{
+    display:flex; gap:2px; align-items:flex-end; height:26px;
+  }
+  .barcode span{ width:2px; background:var(--ink); display:block; }
+  .ticket-foot .go{
+    font-family:'IBM Plex Mono', monospace; font-size:12px; font-weight:600;
+    color:var(--teal-dark);
+  }
+
+  /* ---------- TRUST STRIP ---------- */
+  .trust{
+    border-top:1px solid var(--line); border-bottom:1px solid var(--line);
+    padding:22px 0; margin-top:64px;
+  }
+  .trust-inner{
+    display:flex; align-items:center; gap:38px; flex-wrap:wrap;
+    font-family:'IBM Plex Mono', monospace; font-size:13px; color:rgba(15,46,43,0.55);
+  }
+  .trust-inner b{ color:var(--ink); font-weight:600; }
+
+  /* ---------- HOW IT WORKS ---------- */
+  .how{ padding:88px 0; }
+  .section-head{ max-width:520px; margin-bottom:52px; }
+  .section-tag{
+    font-family:'IBM Plex Mono', monospace; font-size:12px; letter-spacing:0.08em;
+    text-transform:uppercase; color:var(--brick); margin-bottom:12px;
+  }
+  h2.section-title{ font-size:36px; letter-spacing:-0.01em; line-height:1.05; }
+
+  .steps{ display:grid; grid-template-columns:repeat(3,1fr); gap:2px; background:var(--line); }
+  .step{ background:var(--paper); padding:32px 28px; }
+  .step-num{ font-family:'IBM Plex Mono', monospace; font-size:13px; color:var(--brick); margin-bottom:18px; }
+  .step h3{ font-size:19px; margin-bottom:10px; letter-spacing:-0.01em; }
+  .step p{ font-size:14.5px; line-height:1.55; color:rgba(15,46,43,0.68); }
+
+  /* ---------- CATEGORIES ---------- */
+  .cats{ padding:0 0 88px; }
+  .cat-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:14px; }
+  .cat-card{
+    border:1.5px solid var(--ink); padding:22px 18px; position:relative;
+    background:var(--paper); transition:transform .12s ease;
+  }
+  .cat-card:hover{ transform:translate(-3px,-3px); box-shadow:5px 5px 0 var(--ink); }
+  .cat-icon{ font-size:26px; margin-bottom:24px; }
+  .cat-card h4{ font-size:15.5px; margin-bottom:6px; }
+  .cat-range{ font-family:'IBM Plex Mono', monospace; font-size:12px; color:rgba(15,46,43,0.55); }
+  .cat-trend{ position:absolute; top:18px; right:16px; font-size:11px; font-family:'IBM Plex Mono', monospace; color:var(--teal); font-weight:600; }
+
+  /* ---------- COMPARISON SHOWCASE ---------- */
+  .compare{ padding:88px 0; background:var(--teal-dark); color:var(--paper); }
+  .compare .section-tag{ color:var(--yellow); }
+  .compare h2.section-title{ color:var(--paper); }
+  .compare .section-head p{ color:rgba(246,243,236,0.65); margin-top:14px; font-size:15px; line-height:1.6; }
+
+  .compare-table{
+    background:var(--paper); color:var(--ink); overflow:hidden;
+  }
+  .ct-head, .ct-row{
+    display:grid; grid-template-columns:1.6fr 1fr 1fr 1fr 1fr;
+    align-items:center;
+  }
+  .ct-head{
+    padding:16px 24px; font-family:'IBM Plex Mono', monospace; font-size:11.5px;
+    text-transform:uppercase; letter-spacing:0.05em; color:rgba(15,46,43,0.55);
+    border-bottom:1.5px solid var(--ink);
+  }
+  .ct-row{ padding:20px 24px; border-bottom:1px solid var(--line); }
+  .ct-row:last-child{ border-bottom:none; }
+  .ct-store{ display:flex; align-items:center; gap:10px; font-weight:700; font-size:14.5px; }
+  .ct-store .dot{ width:10px; height:10px; border-radius:50%; }
+  .ct-cell{ font-family:'IBM Plex Mono', monospace; font-size:14px; }
+  .ct-cell.price{ font-size:17px; text-align:left; }
+  .ct-cell.win{ color:var(--teal); font-weight:700; }
+  .ct-buy{
+    font-family:'IBM Plex Mono', monospace; font-size:12px; font-weight:600;
+    color:var(--brick); border-bottom:1.5px solid var(--brick); width:fit-content;
+  }
+
+  /* ---------- WHOLESALE ---------- */
+  .wholesale{ padding:88px 0; }
+  .ws-grid{ display:grid; grid-template-columns:1fr 1fr; gap:60px; align-items:center; }
+  .ws-card{
+    background:var(--ink); color:var(--paper); padding:34px;
+    position:relative;
+  }
+  .ws-card::before{
+    content:"MAYOREO"; position:absolute; top:0; right:0;
+    font-family:'IBM Plex Mono', monospace; font-size:11px; letter-spacing:0.08em;
+    background:var(--yellow); color:var(--ink); padding:6px 12px; font-weight:700;
+  }
+  .ws-row{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:16px 0; border-bottom:1px solid rgba(246,243,236,0.15);
+  }
+  .ws-row:first-of-type{ padding-top:36px; }
+  .ws-row:last-child{ border-bottom:none; }
+  .ws-qty{ font-family:'IBM Plex Mono', monospace; font-size:13.5px; color:rgba(246,243,236,0.7); }
+  .ws-price{ font-family:'IBM Plex Mono', monospace; font-size:18px; font-weight:600; }
+  .ws-price.best{ color:var(--yellow); }
+  .ws-note{
+    margin-top:20px; font-size:12.5px; color:rgba(246,243,236,0.5); line-height:1.5;
+  }
+  .ws-copy h2{ font-size:32px; letter-spacing:-0.01em; margin-bottom:18px; line-height:1.1; }
+  .ws-copy p{ font-size:15px; line-height:1.65; color:rgba(15,46,43,0.7); margin-bottom:16px; max-width:440px; }
+  .ws-list{ list-style:none; margin-top:22px; }
+  .ws-list li{
+    font-size:14px; padding:10px 0; border-top:1px solid var(--line);
+    display:flex; gap:10px;
+  }
+  .ws-list li::before{ content:"→"; color:var(--brick); font-weight:700; }
+
+  /* ---------- CTA FOOTER ---------- */
+  .cta{
+    padding:100px 0; text-align:center; border-top:1px solid var(--line);
+  }
+  .cta h2{ font-size:44px; letter-spacing:-0.01em; margin-bottom:16px; }
+  .cta p{ font-size:16px; color:rgba(15,46,43,0.65); margin-bottom:32px; }
+
+  footer{
+    border-top:1px solid var(--line); padding:32px 0; font-size:13px;
+    color:rgba(15,46,43,0.55);
+  }
+  .foot-inner{ display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; }
+  .foot-inner .disclosure{ font-family:'IBM Plex Mono', monospace; font-size:11.5px; max-width:520px; }
+
+  @media (max-width: 880px){
+    .hero-grid, .ws-grid{ grid-template-columns:1fr; }
+    .steps{ grid-template-columns:1fr; }
+    .cat-grid{ grid-template-columns:repeat(2,1fr); }
+    h1.hero-title{ font-size:40px; }
+    .ct-head, .ct-row{ grid-template-columns:1.3fr 1fr 1fr; }
+    .ct-head span:nth-child(4), .ct-head span:nth-child(5),
+    .ct-row .ct-cell:nth-child(4), .ct-row .ct-cell:nth-child(5){ display:none; }
+    nav.links{ display:none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="nav-inner">
+    <div class="logo">
+      <div class="logo-mark"></div>
+      <div class="logo-text"><b>Tú</b><span class="accent">Compara</span></div>
+    </div>
+    <nav class="links">
+      <a href="#categorias">Categorías</a>
+      <a href="#como-funciona">Cómo funciona</a>
+      <a href="#mayoreo">Mayoreo</a>
+    </nav>
+    <a href="#buscar" class="btn btn-primary">Empezar a comparar</a>
+  </div>
+</header>
+
+<section class="hero" id="buscar">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="eyebrow">Precios en vivo · Amazon · MercadoLibre · AliExpress</div>
+      <div class="start-lights" aria-hidden="true">
+        <div class="bulbs">
+          <span class="bulb"></span><span class="bulb"></span><span class="bulb"></span>
+          <span class="bulb"></span><span class="bulb"></span>
+        </div>
+        <div class="signal">lights out</div>
+      </div>
+      <h1 class="hero-title display">No compres<br><span class="line2">a ciegas.</span></h1>
+      <p class="hero-sub">Buscas un producto una sola vez. Te mostramos el precio real en cada tienda, el envío, las reseñas — y a quién le compras si vas por unidad o por volumen.</p>
+
+      <div class="search-card">
+        <div class="mode-toggle">
+          <button class="active" id="btn-minorista">MINORISTA</button>
+          <button id="btn-mayorista">MAYORISTA</button>
+        </div>
+        <div class="search-row">
+          <input type="text" placeholder="Ej. audífonos inalámbricos, freidora de aire..." value="Audífonos inalámbricos">
+          <button>COMPARAR</button>
+        </div>
+        <div class="search-hint">↳ 3 tiendas verificadas · sin costo para ti</div>
+      </div>
+    </div>
+
+    <div class="hero-visual">
+    <div class="boxing-scene" id="boxing-scene" role="button" tabindex="0" aria-label="Toca para ver el intercambio de golpes">
+      <svg viewBox="0 0 520 300" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <symbol id="prod-icon" viewBox="0 0 24 24">
+            <rect x="3" y="8" width="18" height="12" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.8"/>
+            <path d="M3 8L12 3L21 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+            <line x1="12" y1="8" x2="12" y2="20" stroke="currentColor" stroke-width="1.8"/>
+          </symbol>
+        </defs>
+
+        <!-- ring -->
+        <rect x="30" y="24" width="460" height="192" rx="4" fill="var(--paper-2)" stroke="var(--ink)" stroke-width="3"/>
+        <line x1="30" y1="72" x2="490" y2="72" stroke="var(--ink)" stroke-width="2" stroke-dasharray="7 6" opacity="0.5"/>
+        <line x1="30" y1="120" x2="490" y2="120" stroke="var(--ink)" stroke-width="2" stroke-dasharray="7 6" opacity="0.5"/>
+        <line x1="30" y1="168" x2="490" y2="168" stroke="var(--ink)" stroke-width="2" stroke-dasharray="7 6" opacity="0.5"/>
+        <rect x="24" y="12" width="12" height="26" fill="var(--ink)"/>
+        <rect x="484" y="12" width="12" height="26" fill="var(--ink)"/>
+        <rect x="24" y="202" width="12" height="26" fill="var(--ink)"/>
+        <rect x="484" y="202" width="12" height="26" fill="var(--ink)"/>
+
+        <!-- fighter Amazon (left) — body, badge and store name all move together -->
+        <g class="fighter fighter-left" id="fighter-left">
+          <rect x="173" y="172" width="9" height="34" rx="4" fill="var(--ink)"/>
+          <rect x="196" y="172" width="9" height="34" rx="4" fill="var(--ink)"/>
+          <rect x="167" y="128" width="47" height="48" rx="10" fill="var(--teal)"/>
+          <path d="M167 142 Q150 155 144 170" stroke="var(--ink)" stroke-width="9" stroke-linecap="round" fill="none"/>
+          <circle cx="144" cy="170" r="6.5" fill="var(--ink)"/>
+          <g class="punch-arm punch-left" id="punch-left">
+            <path d="M214 142 Q236 138 252 136" stroke="var(--ink)" stroke-width="9" stroke-linecap="round" fill="none"/>
+            <circle cx="252" cy="136" r="7" fill="var(--brick)"/>
+          </g>
+          <g class="head-badge badge-amazon" transform="translate(190,104)">
+            <circle r="23" fill="#fff" stroke="#F2A93C" stroke-width="3.5"/>
+            <use href="#prod-icon" x="-9" y="-9" width="18" height="18" style="color:var(--ink)"/>
+          </g>
+          <text x="190" y="150" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="700" fill="var(--ink)">AMAZON</text>
+        </g>
+
+        <!-- fighter MercadoLibre (right) — body, badge and store name all move together -->
+        <g class="fighter fighter-right" id="fighter-right">
+          <rect x="313" y="172" width="9" height="34" rx="4" fill="var(--ink)"/>
+          <rect x="336" y="172" width="9" height="34" rx="4" fill="var(--ink)"/>
+          <rect x="307" y="128" width="47" height="48" rx="10" fill="var(--brick)"/>
+          <path d="M354 142 Q371 155 377 170" stroke="var(--ink)" stroke-width="9" stroke-linecap="round" fill="none"/>
+          <circle cx="377" cy="170" r="6.5" fill="var(--ink)"/>
+          <g class="punch-arm punch-right" id="punch-right">
+            <path d="M307 142 Q285 138 269 136" stroke="var(--ink)" stroke-width="9" stroke-linecap="round" fill="none"/>
+            <circle cx="269" cy="136" r="7" fill="var(--ink)"/>
+          </g>
+          <g class="head-badge badge-meli" transform="translate(330,104)">
+            <circle r="23" fill="#fff" stroke="#E8B400" stroke-width="3.5"/>
+            <use href="#prod-icon" x="-9" y="-9" width="18" height="18" style="color:var(--ink)"/>
+          </g>
+          <text x="330" y="150" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="10.5" font-weight="700" fill="var(--ink)">MELI</text>
+        </g>
+
+        <!-- spectator: AliExpress, 3rd place, watching from outside -->
+        <g class="spectator">
+          <rect x="235" y="256" width="10" height="22" rx="3" fill="var(--ink)" opacity="0.55"/>
+          <rect x="253" y="256" width="10" height="22" rx="3" fill="var(--ink)" opacity="0.55"/>
+          <rect x="228" y="232" width="42" height="30" rx="9" fill="var(--ink)" opacity="0.35"/>
+          <circle cx="249" cy="220" r="14" fill="#fff" stroke="var(--ink)" stroke-width="2.5" opacity="0.7"/>
+          <use href="#prod-icon" x="242" y="213" width="14" height="14" style="color:var(--ink)" opacity="0.6"/>
+        </g>
+        <text x="249" y="292" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="9.5" fill="var(--ink)" opacity="0.55">ALIEXPRESS · 3ER LUGAR, MIRANDO</text>
+      </svg>
+      <div class="boxing-hint mono">👊 toca el ring para ver el golpe</div>
+    </div>
+
+    <div class="ticket">
+      <div class="ticket-head">
+        <div>
+          <div class="pname">Audífonos inalámbricos ANC Pro</div>
+          <div class="pcat">ELECTRÓNICA / AUDIO</div>
+        </div>
+        <div class="stamp-col">
+          <div class="stamp">MEJOR PRECIO</div>
+          <div class="ref-photo" tabindex="0" title="Foto de referencia del producto">
+            <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M12 26C12 18.268 18.268 12 26 12C33.732 12 40 18.268 40 26" stroke="#0F2E2B" stroke-width="2.4" stroke-linecap="round"/>
+              <rect x="9" y="25" width="7" height="13" rx="3" fill="#1E5C52"/>
+              <rect x="32" y="25" width="7" height="13" rx="3" fill="#1E5C52"/>
+            </svg>
+          </div>
+          <div class="ref-photo-label">foto ref.</div>
+        </div>
+      </div>
+      <div class="ticket-rows">
+        <div class="trow">
+          <div class="dot amazon"></div>
+          <div>
+            <div class="store-name">Amazon</div>
+            <div class="store-meta">4.6★ · envío 2 días</div>
+          </div>
+          <div></div>
+          <div class="price">$47.99</div>
+        </div>
+        <div class="trow">
+          <div class="dot meli"></div>
+          <div>
+            <div class="store-name">MercadoLibre</div>
+            <div class="store-meta">4.7★ · envío gratis</div>
+          </div>
+          <div></div>
+          <div class="price best">$42.50 <span class="badge-best">MEJOR</span></div>
+        </div>
+        <div class="trow">
+          <div class="dot ali"></div>
+          <div>
+            <div class="store-name">AliExpress</div>
+            <div class="store-meta">4.4★ · envío 12–20 días</div>
+          </div>
+          <div></div>
+          <div class="price">$31.20</div>
+        </div>
+      </div>
+      <div class="ticket-foot">
+        <div class="barcode" aria-hidden="true">
+          <span style="height:26px"></span><span style="height:14px"></span><span style="height:22px"></span>
+          <span style="height:18px"></span><span style="height:26px"></span><span style="height:10px"></span>
+          <span style="height:24px"></span><span style="height:16px"></span><span style="height:26px"></span>
+          <span style="height:12px"></span><span style="height:20px"></span>
+        </div>
+        <div class="go">IR A LA TIENDA →</div>
+      </div>
+    </div>
+    </div>
+  </div>
+</section>
+
+<div class="trust">
+  <div class="wrap trust-inner">
+    <span>Comparamos en tiempo real con</span>
+    <b>Amazon</b> <b>MercadoLibre</b> <b>AliExpress</b> <b>Alibaba (mayoreo)</b>
+  </div>
+</div>
+
+<section class="how" id="como-funciona">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="section-tag">El proceso</div>
+      <h2 class="section-title display">Tres pasos. Ninguna sorpresa al pagar.</h2>
+    </div>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">01 / BUSCAR</div>
+        <h3>Escribes el producto</h3>
+        <p>Una sola búsqueda consulta las tres tiendas al mismo tiempo. No abres pestañas, no comparas a mano.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">02 / COMPARAR</div>
+        <h3>Ves precio, envío y reputación</h3>
+        <p>Precio final, tiempo de entrega, calificación del vendedor — y si compras por volumen, el precio por unidad.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">03 / COMPRAR</div>
+        <h3>Te llevamos a la tienda real</h3>
+        <p>Completas la compra directo en Amazon, MercadoLibre o AliExpress. Nosotros no tocamos tu pago.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="cats" id="categorias">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="section-tag">Esta semana</div>
+      <h2 class="section-title display">Categorías con más movimiento</h2>
+    </div>
+    <div class="cat-grid">
+      <div class="cat-card">
+        <div class="cat-trend">↑ 18%</div>
+        <div class="cat-icon">🎧</div>
+        <h4>Audio y electrónica</h4>
+        <div class="cat-range">$12 — $180</div>
+      </div>
+      <div class="cat-card">
+        <div class="cat-trend">↑ 9%</div>
+        <div class="cat-icon">🍳</div>
+        <h4>Cocina</h4>
+        <div class="cat-range">$8 — $95</div>
+      </div>
+      <div class="cat-card">
+        <div class="cat-trend">↑ 24%</div>
+        <div class="cat-icon">🐾</div>
+        <h4>Mascotas</h4>
+        <div class="cat-range">$5 — $60</div>
+      </div>
+      <div class="cat-card">
+        <div class="cat-trend">↑ 6%</div>
+        <div class="cat-icon">💡</div>
+        <h4>Hogar inteligente</h4>
+        <div class="cat-range">$15 — $140</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="compare">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="section-tag">Ejemplo real</div>
+      <h2 class="section-title display">Así se ve una comparación completa</h2>
+      <p>Freidora de aire 5L — mismo modelo, tres tiendas, tres realidades distintas de precio y espera.</p>
+    </div>
+    <div class="compare-table">
+      <div class="ct-head">
+        <span>Tienda</span><span>Precio</span><span>Envío</span><span>Reseñas</span><span></span>
+      </div>
+      <div class="ct-row">
+        <div class="ct-store"><span class="dot amazon"></span>Amazon</div>
+        <div class="ct-cell price">$64.99</div>
+        <div class="ct-cell">2 días</div>
+        <div class="ct-cell">4.5★ (2,340)</div>
+        <div class="ct-buy">COMPRAR</div>
+      </div>
+      <div class="ct-row">
+        <div class="ct-store"><span class="dot meli"></span>MercadoLibre</div>
+        <div class="ct-cell price win">$58.40</div>
+        <div class="ct-cell">gratis · 3 días</div>
+        <div class="ct-cell">4.8★ (5,102)</div>
+        <div class="ct-buy">COMPRAR</div>
+      </div>
+      <div class="ct-row">
+        <div class="ct-store"><span class="dot ali"></span>AliExpress</div>
+        <div class="ct-cell price">$41.10</div>
+        <div class="ct-cell">15–25 días</div>
+        <div class="ct-cell">4.3★ (890)</div>
+        <div class="ct-buy">COMPRAR</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="wholesale" id="mayoreo">
+  <div class="wrap ws-grid">
+    <div class="ws-copy">
+      <div class="section-tag">Para negocios</div>
+      <h2 class="display">¿Compras por volumen? El precio cambia — y mucho.</h2>
+      <p>Si compras 500 unidades no pagas lo mismo que si compras 1. Comparamos precio por unidad según cantidad, MOQ del proveedor, y su historial de verificación.</p>
+      <ul class="ws-list">
+        <li>Filtra por cantidad mínima de pedido (MOQ)</li>
+        <li>Ve el precio por unidad, no el total</li>
+        <li>Revisa años operando y verificación del proveedor</li>
+      </ul>
+    </div>
+    <div class="ws-card">
+      <div class="ws-row">
+        <div class="ws-qty">1 – 49 unidades</div>
+        <div class="ws-price">$6.80 / u</div>
+      </div>
+      <div class="ws-row">
+        <div class="ws-qty">50 – 199 unidades</div>
+        <div class="ws-price">$5.20 / u</div>
+      </div>
+      <div class="ws-row">
+        <div class="ws-qty">200 – 499 unidades</div>
+        <div class="ws-price">$4.15 / u</div>
+      </div>
+      <div class="ws-row">
+        <div class="ws-qty">500+ unidades</div>
+        <div class="ws-price best">$3.40 / u</div>
+      </div>
+      <div class="ws-note">Proveedor verificado · 6 años en la plataforma · MOQ mostrado tal como lo publica el vendedor.</div>
+    </div>
+  </div>
+</section>
+
+<section class="cta">
+  <div class="wrap">
+    <h2 class="display">Deja de tener 5 pestañas abiertas.</h2>
+    <p>Una búsqueda, tres tiendas, una sola decisión.</p>
+    <a href="#buscar" class="btn btn-primary">Comparar mi primer producto</a>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap foot-inner">
+    <div>© 2026 TúCompara</div>
+    <div class="disclosure">Este sitio contiene enlaces de afiliado. Podemos ganar una comisión si compras a través de ellos, sin costo adicional para ti.</div>
+  </div>
+</footer>
+
+<script>
+  const scene = document.getElementById('boxing-scene');
+  let attackerTurn = 'left'; // alterna en cada click
+
+  function throwPunch(){
+    const punchEl = document.getElementById(attackerTurn === 'left' ? 'punch-left' : 'punch-right');
+    const defenderEl = document.getElementById(attackerTurn === 'left' ? 'fighter-right' : 'fighter-left');
+
+    // reinicia la animación por si el usuario hace click varias veces seguido
+    punchEl.classList.remove('is-punching');
+    defenderEl.classList.remove('is-hit');
+    void punchEl.offsetWidth;
+
+    punchEl.classList.add('is-punching');
+    defenderEl.classList.add('is-hit');
+
+    setTimeout(() => {
+      punchEl.classList.remove('is-punching');
+      defenderEl.classList.remove('is-hit');
+    }, 650);
+
+    attackerTurn = attackerTurn === 'left' ? 'right' : 'left';
+  }
+
+  scene.addEventListener('click', throwPunch);
+  scene.addEventListener('keydown', (e) => {
+    if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); throwPunch(); }
+  });
+</script>
+
+<script>
+  const btnMin = document.getElementById('btn-minorista');
+  const btnMay = document.getElementById('btn-mayorista');
+  btnMin.addEventListener('click', () => {
+    btnMin.classList.add('active'); btnMay.classList.remove('active');
+  });
+  btnMay.addEventListener('click', () => {
+    btnMay.classList.add('active'); btnMin.classList.remove('active');
+    document.querySelector('#mayoreo').scrollIntoView({behavior:'smooth'});
+  });
+</script>
+
+</body>
+</html>
