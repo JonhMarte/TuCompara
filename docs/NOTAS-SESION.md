@@ -114,3 +114,52 @@ imagen/video-anuncio.
   sentido, porque ahí TúCompara compraría al proveedor y revendería
   (negocio distinto al comparador minorista — implica facturación,
   logística, devoluciones). Sin decisión tomada, queda para más adelante.
+
+## Frontend desplegado en Netlify
+- Sitio publicado en `https://tucomparas.netlify.app` (deploy verificado
+  OK — "Site is live").
+- Pendiente: conectar dominio propio `tucomparas.com` cuando esté listo
+  (hoy el foco de dominio propio está puesto en `n8n.tucomparas.com` para
+  Railway — ver sección de arriba).
+
+## Amazon Associates / PA-API — aclaración importante
+- Se puede pedir el alta en Amazon Associates dando la URL del sitio:
+  `https://tucomparas.netlify.app`.
+- Ser aceptado en Associates NO da acceso automático a la Product
+  Advertising API (PA-API). Amazon exige **mínimo 3 ventas calificadas
+  dentro de los primeros 180 días** de la cuenta de afiliado antes de
+  habilitar las credenciales (Access Key/Secret Key) de la API.
+- Mientras tanto, Amazon solo puede sumarse con enlaces de afiliado
+  manuales (sin búsqueda automática de producto/precio).
+- Se gestiona en: Amazon Associates → Tools → Product Advertising API
+  (una vez cumplidas las 3 ventas).
+
+## Tiendas candidatas a sumar (para evaluar API/feed oficial antes de integrar)
+Regla de siempre (CLAUDE.md): solo API o feed de afiliados oficial, nunca
+scraping directo.
+
+- **Fáciles / API pública en vivo:**
+  - AliExpress Affiliate API (ya contemplada, alta rápida, cubre AR/ES/IT/US)
+  - eBay Partner Network (EPN) + Browse/Finding API (cubre los 4 países)
+  - Best Buy API (`developer.bestbuy.com`) — solo US, abierta sin exigir
+    ventas previas
+- **Con traba tipo Amazon (piden ventas u homologación previa):**
+  - Amazon PA-API (ver aclaración arriba)
+- **Vía redes de afiliados (dan datafeed CSV/XML descargable, NO API en
+  vivo — requiere cron/workflow n8n que actualice el catálogo periódicamente,
+  ej. guardado en el Google Sheets que ya se usa de storage temporal):**
+  - Awin y CJ Affiliate — ahí suelen estar Adidas, Reebok, El Corte Inglés (ES)
+  - Rakuten Advertising — Nike suele estar acá en varios mercados
+  - Impact — mismo lugar donde Adidas US rechazó el alta
+- **Por confirmar (sin certeza de si tienen API en vivo o solo datafeed —
+  hay que revisar directo en su portal de afiliados antes de prometer nada):**
+  - Temu — tiene programa de afiliados (directo y también vía Impact según
+    región), fuerte en US y Europa, no tanto en Argentina
+  - Zalando — programa de afiliados vía Awin/Partnerize, fuerte en ES/IT
+  - El Corte Inglés (España) — vía Awin
+
+### Cobertura sugerida por país
+- **Argentina:** MercadoLibre es la única fuente sólida hoy.
+- **España/Italia:** AliExpress + evaluar Zalando y El Corte Inglés (Awin).
+- **US:** AliExpress + Best Buy (fácil) + Walmart (vía Impact, datafeed) +
+  Amazon a futuro (cuando se cumplan las 3 ventas).
