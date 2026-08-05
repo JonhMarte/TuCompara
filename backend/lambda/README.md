@@ -27,27 +27,17 @@ Deberías recibir un JSON con la lista de productos ya ordenados por precio.
 
 ## 4. Conectar con el frontend (tucompara-mockup.html)
 
-En el `<script>` del mockup, reemplaza el botón "COMPARAR" fijo por esta llamada real:
+Ya está hecho en el código — el mockup tiene `buscarProductos()` y `renderTicket()`
+conectadas al botón "COMPARAR" y a la tecla Enter, con estado de "BUSCANDO…" y
+manejo de error. Lo único que falta es pegar la URL real una vez desplegado el
+Lambda: en `frontend/tucompara-mockup.html`, buscá la constante
 
 ```javascript
-const API_URL = "https://TU-URL-AQUI/default/buscador-mercadolibre";
-
-async function buscarProductos(query) {
-  const res = await fetch(`${API_URL}?q=${encodeURIComponent(query)}`);
-  const data = await res.json();
-  return data.results;
-}
-
-document.querySelector('.search-row button').addEventListener('click', async () => {
-  const query = document.querySelector('.search-row input').value;
-  const productos = await buscarProductos(query);
-  renderTicket(productos); // función que pinta los resultados en el .ticket
-});
+const API_URL = ""; // pegar acá la URL de API Gateway
 ```
 
-La función `renderTicket` es la que arma dinámicamente las filas de la tarjeta —
-te la escribo apenas confirmes que el endpoint ya te está devolviendo datos reales,
-para que la conectemos directo a la estructura HTML que ya existe en el mockup.
+y completala con la URL del paso 2. Mientras esté vacía, la búsqueda muestra un
+aviso en el ticket en vez de fallar en silencio.
 
 ## 5. Siguiente API a sumar
 

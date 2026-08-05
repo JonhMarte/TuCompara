@@ -18,7 +18,7 @@ tucompara/
 - [x] Mockup del frontend con buscador, comparador y sección mayoreo
 - [x] Función Lambda: búsqueda en MercadoLibre, normalización de resultados
 - [x] Workflows n8n: aprobación de contenido por Telegram antes de publicar
-- [ ] Conectar Lambda real al frontend (reemplazar datos de ejemplo)
+- [x] Frontend listo para consumir el Lambda real (falta desplegar y pegar la URL — ver `backend/lambda/README.md`)
 - [ ] Generador de imagen-anuncio automático
 - [ ] Generador de video-anuncio por plantilla
 - [ ] Estructura de categorías y subcategorías

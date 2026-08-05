@@ -1,0 +1,116 @@
+# Notas de sesión — para continuar
+
+Última actualización: 2026-08-05
+
+## Estado del repo
+- Un solo commit inicial (`2b4a121`). No hay cambios de contenido pendientes
+  sin commitear (el `git status` marca todos los archivos como "modified"
+  pero el diff es de 0 líneas — solo fin de línea, nada real).
+- Revisé `backend/lambda/index.js`: está bien armado (valida `q`, maneja
+  errores, normaliza resultados de MercadoLibre, ordena por precio, soporta
+  link de afiliado). No encontré nada urgente para arreglar antes de deploy.
+
+## Pendientes (del checklist en README.md)
+1. Conectar el Lambda real al frontend (reemplazar datos de ejemplo del mockup)
+2. Generador de imagen-anuncio automático
+3. Generador de video-anuncio por plantilla (Creatomate/Shotstack — no generativo)
+4. Estructura de categorías y subcategorías
+5. Accesos a Amazon PA-API, Meta Business API, TikTok for Business
+
+## Sugerencia de próximo paso (de docs/PROMPT-CODE.md)
+- Preparar el proyecto con Serverless Framework o AWS SAM para deploy del
+  Lambda (en vez de subir a mano por consola AWS).
+- Cuando se conecte Amazon como segunda fuente, replicar el mismo patrón
+  de normalización que ya usa MercadoLibre, para que el frontend no cambie.
+
+## Recordatorios de CLAUDE.md
+- No migrar `frontend/` a Next.js todavía (sin pedido explícito).
+- Solo APIs oficiales, nada de scraping.
+- Nada se publica sin pasar por aprobación en Telegram (n8n).
+- No tocar los JSON de `automation/n8n/*` a mano — se editan desde la
+  interfaz de n8n.
+- Sin credenciales en el repo.
+
+## Avance — conectar Lambda al frontend
+Se eligió esta opción y quedó hecha del lado del código:
+- `frontend/tucompara-mockup.html` ahora tiene `buscarProductos()` y
+  `renderTicket()`, conectadas al botón "COMPARAR" y a Enter, con estado
+  "BUSCANDO…" y manejo de error.
+- Falta un solo paso manual: desplegar el Lambda a AWS (Claude no tiene
+  acceso a la cuenta de AWS) y pegar la URL de API Gateway en la constante
+  `API_URL` (línea con `const API_URL = ""`) del mockup.
+- Actualicé `backend/lambda/README.md` y el checklist de `README.md` para
+  reflejar esto.
+
+## Avance — n8n para testear antes de migrar a AWS
+Decisión: en vez de desplegar el Lambda directo a AWS, primero se prueba
+el flujo con un n8n self-hosted (gratis, incluye API — a diferencia del
+trial de n8n Cloud que no la habilita). Cuando el negocio esté validado,
+se migra a AWS.
+
+- n8n desplegado en Railway (template "n8n Single Node"), proyecto
+  **TuComparas**, servicio **n8n**. Deploy en estado SUCCESS.
+- Dominio elegido: `n8n.tucomparas.com` (subdominio — se deja `www` libre
+  para el sitio real más adelante).
+- Conector de Railway conectado en esta sesión (cuenta jonhmarte /
+  10jonathanmarte@gmail.com). Puedo ver/gestionar el proyecto directo.
+- `WEBHOOK_URL` está *temporalmente* en el dominio que genera Railway
+  (`https://n8n-production-6d86.up.railway.app/`) porque el dominio propio
+  todavía no tiene el CNAME cargado en Route53.
+
+### Pendiente (paso manual del usuario)
+1. Railway → servicio n8n → Settings → Networking → Custom Domain →
+   agregar `n8n.tucomparas.com` → copiar el target de CNAME que da Railway.
+2. Route53 → crear registro CNAME `n8n` → ese target.
+3. Avisar para que yo cambie `WEBHOOK_URL` a `https://n8n.tucomparas.com/`
+   y dispare el redeploy.
+4. Una vez n8n accesible, armar ahí el workflow que reemplaza al Lambda
+   (webhook → HTTP Request a la API de MercadoLibre → normalizar →
+   responder), mismo formato de salida que ya espera el frontend.
+
+## Para retomar mañana
+Seguir con los pasos 1–4 de arriba. Después de eso, decidir entre (a)
+migrar esto a AWS Lambda una vez validado, o (b) avanzar en generador de
+imagen/video-anuncio.
+
+## Decisiones de negocio (para no perder el hilo)
+- Lanzamiento multi-país desde el arranque: Argentina, España, Italia y
+  Estados Unidos (no solo Argentina). Afecta a futuro: manejo de `ML_SITE`
+  por país en MercadoLibre, y qué tiendas conviene sumar en cada mercado
+  (Adidas/Nike/Reebok aplican a los 4; MercadoLibre solo tiene sentido en
+  Argentina — para ES/IT/US habrá que evaluar otras fuentes locales).
+- Inscripción en programa de afiliados de Adidas: **rechazada** (Adidas US
+  vía Impact.com, auto-rechazo — probablemente por no tener sitio publicado
+  y/o desajuste de país). Ningún otro programa da alta el mismo día
+  (AliExpress 1-2 días, Amazon pide ventas previas) — MercadoLibre sigue
+  siendo la única chance de tener algo funcionando "hoy".
+
+## Estado del workflow "Buscador MercadoLibre" (n8n)
+- Nodos: Webhook → Query válido (IF) → [true: Obtener token ML → Buscar en
+  MercadoLibre → Normalizar resultados → Responder OK] / [false: Responder
+  error].
+- "Obtener token ML": POST a https://api.mercadolibre.com/oauth/token,
+  grant_type=client_credentials, usa `$env.ML_CLIENT_ID` y
+  `$env.ML_CLIENT_SECRET` (variables de Railway).
+- "Buscar en MercadoLibre": header `Authorization: Bearer <access_token>`
+  ya conectado al output del paso anterior.
+- Probado end-to-end con datos simulados (pin data) — estructura OK.
+- Prueba real (execution id 2) falló con 403 porque todavía no existe
+  `ML_CLIENT_SECRET` en Railway — es el único paso manual que falta.
+- Frontend: `API_URL` en `tucompara-mockup.html` ya apunta a
+  `https://n8n-production-6d86.up.railway.app/webhook/buscador-mercadolibre`
+  (cambiar a `https://n8n.tucomparas.com/...` cuando el dominio propio
+  verifique).
+- El alcance de tiendas se amplía más allá de Amazon/MercadoLibre/AliExpress:
+  también tiendas verticales de indumentaria/deportivo (Adidas, Nike,
+  Reebok, etc.). Mismo patrón que MercadoLibre: buscar si cada una tiene
+  API/feed de afiliados oficial antes de integrar — nunca scraping directo
+  (regla ya existente en CLAUDE.md).
+- Monetización: NO se puede inflar el precio mostrado respecto al real de
+  la tienda (sería publicidad engañosa — el checkout ocurre en la tienda,
+  no en TúCompara). Vías válidas: comisión de afiliado (ya contemplada),
+  publicidad en la página, y listados patrocinados (marcados como tales).
+  La sección mayoreo es la única parte donde un margen propio tendría
+  sentido, porque ahí TúCompara compraría al proveedor y revendería
+  (negocio distinto al comparador minorista — implica facturación,
+  logística, devoluciones). Sin decisión tomada, queda para más adelante.

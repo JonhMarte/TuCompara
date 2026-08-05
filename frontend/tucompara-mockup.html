@@ -817,5 +817,114 @@
   });
 </script>
 
+<script>
+  // ---------- Búsqueda real contra el Lambda de MercadoLibre ----------
+  // Una vez desplegado el Lambda (ver backend/lambda/README.md), pega acá
+  // la URL de API Gateway. Mientras esté vacía, la búsqueda muestra un
+  // aviso en vez de fallar en silencio.
+  const API_URL = "https://n8n-production-6d86.up.railway.app/webhook/buscador-mercadolibre"; // TODO: cambiar a https://n8n.tucomparas.com/webhook/buscador-mercadolibre cuando el dominio propio esté verificado
+
+  const STORE_META = {
+    mercadolibre: { label: "MercadoLibre", dotClass: "meli" },
+    amazon: { label: "Amazon", dotClass: "amazon" },
+    aliexpress: { label: "AliExpress", dotClass: "ali" },
+  };
+
+  async function buscarProductos(query) {
+    if (!API_URL) {
+      throw new Error("API_URL no configurada todavía");
+    }
+    const res = await fetch(`${API_URL}?q=${encodeURIComponent(query)}`);
+    if (!res.ok) {
+      throw new Error(`El servidor respondió ${res.status}`);
+    }
+    const data = await res.json();
+    return data.results || [];
+  }
+
+  function formatoMeta(producto) {
+    const partes = [];
+    if (typeof producto.rating === "number") {
+      partes.push(`${Math.round(producto.rating * 100)}% valoración positiva`);
+    }
+    partes.push(producto.freeShipping ? "envío gratis" : "envío pago");
+    return partes.join(" · ");
+  }
+
+  function formatoPrecio(producto) {
+    const monto = Number(producto.price).toLocaleString("es");
+    return `${producto.currency || ""} ${monto}`.trim();
+  }
+
+  function renderMensaje(texto) {
+    const rows = document.querySelector(".ticket-rows");
+    rows.innerHTML = `<div class="trow"><div></div><div class="store-meta">${texto}</div><div></div><div></div></div>`;
+  }
+
+  function renderTicket(query, productos) {
+    const ticket = document.querySelector(".ticket");
+    ticket.querySelector(".pname").textContent = query;
+
+    if (!productos.length) {
+      renderMensaje("Sin resultados para esta búsqueda.");
+      return;
+    }
+
+    const rows = document.querySelector(".ticket-rows");
+    rows.innerHTML = productos
+      .map((p) => {
+        const meta = STORE_META[p.store] || { label: p.storeName || p.store, dotClass: "meli" };
+        const precioClase = p.isBestPrice ? "price best" : "price";
+        const badge = p.isBestPrice ? ' <span class="badge-best">MEJOR</span>' : "";
+        return `
+        <div class="trow">
+          <div class="dot ${meta.dotClass}"></div>
+          <div>
+            <div class="store-name"><a href="${p.url}" target="_blank" rel="noopener nofollow sponsored">${meta.label}</a></div>
+            <div class="store-meta">${formatoMeta(p)}</div>
+          </div>
+          <div></div>
+          <div class="${precioClase}">${formatoPrecio(p)}${badge}</div>
+        </div>`;
+      })
+      .join("");
+  }
+
+  function setBuscando(activo) {
+    const boton = document.querySelector(".search-row button");
+    boton.textContent = activo ? "BUSCANDO…" : "COMPARAR";
+    boton.disabled = activo;
+  }
+
+  async function ejecutarBusqueda() {
+    const input = document.querySelector(".search-row input");
+    const query = input.value.trim();
+    if (query.length < 2) return;
+
+    setBuscando(true);
+    try {
+      const productos = await buscarProductos(query);
+      renderTicket(query, productos);
+    } catch (err) {
+      console.error("Error al buscar productos:", err);
+      renderMensaje(
+        !API_URL
+          ? "Falta configurar la URL del Lambda (ver backend/lambda/README.md)."
+          : "No pudimos completar la búsqueda. Probá de nuevo en un momento."
+      );
+    } finally {
+      setBuscando(false);
+    }
+  }
+
+  document.querySelector(".search-row button").addEventListener("click", ejecutarBusqueda);
+  document.querySelector(".search-row input").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      ejecutarBusqueda();
+    }
+  });
+</script>
+
 </body>
 </html>
