@@ -158,6 +158,35 @@ scraping directo.
   - Zalando — programa de afiliados vía Awin/Partnerize, fuerte en ES/IT
   - El Corte Inglés (España) — vía Awin
 
+## Camino alterno al backend: Netlify Functions (Railway/n8n queda pausado)
+Decisión: en vez de resolver el bloqueo de `ML_CLIENT_SECRET` en Railway, se
+armó un camino alterno usando Netlify Functions para no tocar el setup de
+Railway/n8n (queda semi-armado, para retomarlo más adelante si conviene).
+
+- Se descubrió que la API pública de búsqueda de MercadoLibre
+  (`https://api.mercadolibre.com/sites/{SITE}/search`) **no requiere OAuth**
+  — por eso el Lambda original (`backend/lambda/index.js`) nunca necesitó
+  `ML_CLIENT_SECRET`. El paso de "Obtener token ML" solo existía en el
+  workflow de n8n, no es necesario para este camino.
+- Nueva función: `netlify/functions/buscar-mercadolibre.js` — misma lógica
+  que el Lambda, adaptada al formato de handler de Netlify Functions
+  (prácticamente el mismo formato que AWS Lambda, así que se reutilizó casi
+  todo el código).
+- `netlify.toml` agregado en la raíz: define `publish = "frontend"`,
+  `functions = "netlify/functions"`, redirect de `/` → `/tucompara-mockup.html`
+  (el sitio daba 404 en la raíz porque el archivo no se llama `index.html`),
+  y redirect de `/api/*` → `/.netlify/functions/:splat`.
+- `frontend/tucompara-mockup.html`: `API_URL` ahora apunta a
+  `/api/buscar-mercadolibre` (relativo, mismo dominio del sitio).
+- Sitio Netlify (`tucomparas`, id `95dab2a9-8bd1-47fb-8889-9ec70837d7f7`) está
+  conectado al repo de GitHub → cada push a `master` dispara un deploy
+  automático, no hace falta `netlify deploy` manual.
+- Carpeta local enlazada con `netlify link` (cuenta CaracolasGames /
+  caracolagames@gmail.com).
+- Railway/n8n queda intacto tal como estaba (workflow armado, falta
+  `ML_CLIENT_SECRET`) — no se tocó nada ahí, se retoma cuando se decida
+  migrar a esa arquitectura o a AWS.
+
 ### Cobertura sugerida por país
 - **Argentina:** MercadoLibre es la única fuente sólida hoy.
 - **España/Italia:** AliExpress + evaluar Zalando y El Corte Inglés (Awin).

@@ -822,7 +822,7 @@
   // Una vez desplegado el Lambda (ver backend/lambda/README.md), pega acá
   // la URL de API Gateway. Mientras esté vacía, la búsqueda muestra un
   // aviso en vez de fallar en silencio.
-  const API_URL = "https://n8n-production-6d86.up.railway.app/webhook/buscador-mercadolibre"; // TODO: cambiar a https://n8n.tucomparas.com/webhook/buscador-mercadolibre cuando el dominio propio esté verificado
+  const API_URL = "/api/buscar-mercadolibre"; // Netlify Function (camino alterno a n8n/Railway, ver docs/NOTAS-SESION.md)
 
   const STORE_META = {
     mercadolibre: { label: "MercadoLibre", dotClass: "meli" },

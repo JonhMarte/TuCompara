@@ -6,3 +6,6 @@ node_modules/
 credenciales*
 *.pem
 *.key
+
+# Local Netlify folder
+.netlify
