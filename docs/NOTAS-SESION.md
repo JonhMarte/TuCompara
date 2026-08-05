@@ -158,16 +158,40 @@ scraping directo.
   - Zalando — programa de afiliados vía Awin/Partnerize, fuerte en ES/IT
   - El Corte Inglés (España) — vía Awin
 
+## Para retomar mañana (2026-08-06) — EMPEZAR ACÁ
+El buscador de MercadoLibre vía Netlify Functions está armado y desplegado,
+pero da error 500 porque faltan las credenciales OAuth. Único paso pendiente:
+
+1. Conseguir/confirmar `ML_CLIENT_ID` y `ML_CLIENT_SECRET` (app registrada en
+   developers.mercadolibre.com). El `ML_CLIENT_ID` ya existe como variable en
+   Railway (servicio n8n, proyecto TuComparas) pero Claude no pudo leer su
+   valor real vía el conector de Railway (solo devuelve nombres de variables,
+   no valores, con esta conexión OAuth) — hay que pasarlo directo en el chat,
+   o copiarlo desde Railway → servicio n8n → Variables.
+2. Con ambos valores, correr (desde `TuComparasWeb`, con `netlify` CLI ya
+   logueado y la carpeta ya linkeada):
+   ```
+   netlify env:set ML_CLIENT_ID "valor"
+   netlify env:set ML_CLIENT_SECRET "valor"
+   ```
+3. Redeploy (un `netlify deploy --prod` o cualquier push dispara uno nuevo,
+   ya que el sitio está conectado al repo de GitHub).
+4. Probar: `https://tucomparas.netlify.app/api/buscar-mercadolibre?q=auriculares`
+   debería devolver JSON con resultados en vez de error 500.
+5. Si funciona, probar el flujo completo desde el sitio (`tucomparas.netlify.app`,
+   ya no da 404 en la raíz — se arregló con `netlify.toml`).
+
 ## Camino alterno al backend: Netlify Functions (Railway/n8n queda pausado)
 Decisión: en vez de resolver el bloqueo de `ML_CLIENT_SECRET` en Railway, se
 armó un camino alterno usando Netlify Functions para no tocar el setup de
 Railway/n8n (queda semi-armado, para retomarlo más adelante si conviene).
 
-- Se descubrió que la API pública de búsqueda de MercadoLibre
-  (`https://api.mercadolibre.com/sites/{SITE}/search`) **no requiere OAuth**
-  — por eso el Lambda original (`backend/lambda/index.js`) nunca necesitó
-  `ML_CLIENT_SECRET`. El paso de "Obtener token ML" solo existía en el
-  workflow de n8n, no es necesario para este camino.
+- CORRECCIÓN (probado más tarde en la misma sesión): la API de búsqueda de
+  MercadoLibre SÍ requiere OAuth — da 403 sin token, confirmado con curl
+  directo (no era un tema de IP de Netlify). El Lambda original
+  (`backend/lambda/index.js`) nunca se había probado en vivo, por eso no
+  tenía el paso de token. La función de Netlify ya se corrigió para pedir
+  el token OAuth igual que hacía n8n — ver sección "Para retomar mañana".
 - Nueva función: `netlify/functions/buscar-mercadolibre.js` — misma lógica
   que el Lambda, adaptada al formato de handler de Netlify Functions
   (prácticamente el mismo formato que AWS Lambda, así que se reutilizó casi
