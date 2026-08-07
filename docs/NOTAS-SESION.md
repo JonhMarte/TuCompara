@@ -122,17 +122,34 @@ imagen/video-anuncio.
   (hoy el foco de dominio propio está puesto en `n8n.tucomparas.com` para
   Railway — ver sección de arriba).
 
-## Amazon Associates / PA-API — aclaración importante
+## Amazon Associates / API — ACTUALIZADO 2026-08-06 (investigado con WebSearch)
 - Se puede pedir el alta en Amazon Associates dando la URL del sitio:
   `https://tucomparas.netlify.app`.
-- Ser aceptado en Associates NO da acceso automático a la Product
-  Advertising API (PA-API). Amazon exige **mínimo 3 ventas calificadas
-  dentro de los primeros 180 días** de la cuenta de afiliado antes de
-  habilitar las credenciales (Access Key/Secret Key) de la API.
-- Mientras tanto, Amazon solo puede sumarse con enlaces de afiliado
-  manuales (sin búsqueda automática de producto/precio).
-- Se gestiona en: Amazon Associates → Tools → Product Advertising API
-  (una vez cumplidas las 3 ventas).
+- **PA-API v5 (la API vieja) fue retirada por Amazon el 15 de mayo de 2026**
+  — ya no existe. La reemplazó la **Creators API** (auth por OAuth con
+  Client ID/Secret, ya no el viejo AWS Signature V4).
+- Requisitos de la Creators API (más estrictos que antes):
+  - Alta inicial: 3 ventas calificadas en los primeros 180 días (igual que
+    antes).
+  - **Requisito continuo nuevo**: 10 ventas calificadas en los últimos 30
+    días para poder seguir usando la API. Si un mes no se llega, el acceso
+    se revoca temporalmente (se restaura ~2 días después de la próxima
+    venta enviada).
+  - Es por país/marketplace separado — 10 ventas en amazon.com NO habilita
+    amazon.es ni amazon.it. Hay que cumplir el umbral en cada mercado
+    (relevante para el plan multi-país AR/ES/IT/US).
+  - Sin costo de uso de la API en sí.
+- Mientras no haya ventas: Amazon solo puede sumarse con enlaces de
+  afiliado manuales (sin búsqueda automática de producto/precio) — el
+  problema del huevo y la gallina (necesitás ventas para tener API, API
+  para automatizar ventas) sigue vigente.
+- **Alternativa evaluada**: **Canopy API** (canopyapi.co) — API de terceros,
+  sin aprobación previa, sin requisito de ventas, $0.01/request (100
+  gratis/mes), cubre 12+ marketplaces incluyendo Amazon. No es scraping
+  (es una API), pero tampoco es la fuente oficial de Amazon — evaluar si
+  vale la pena pagarla para tener Amazon ya funcionando en vez de esperar.
+- Se gestiona en: Amazon Associates → Creators API
+  (`affiliate-program.amazon.com/creatorsapi/docs`).
 
 ## Tiendas candidatas a sumar (para evaluar API/feed oficial antes de integrar)
 Regla de siempre (CLAUDE.md): solo API o feed de afiliados oficial, nunca
@@ -157,6 +174,16 @@ scraping directo.
     región), fuerte en US y Europa, no tanto en Argentina
   - Zalando — programa de afiliados vía Awin/Partnerize, fuerte en ES/IT
   - El Corte Inglés (España) — vía Awin
+
+## BLOQUEO NUEVO (2026-08-08): sin acceso a la cuenta de MercadoLibre
+No se puede entrar a developers.mercadolibre.com para conseguir
+`ML_CLIENT_SECRET` — la cuenta de MercadoLibre tiene 2FA/verificación por
+un número de teléfono que ya no se usa. Hay que hacer recuperación de
+cuenta (por email si MercadoLibre lo ofrece, o verificación de identidad
+con foto de DNI) directamente en el sitio de MercadoLibre — esto es un
+paso 100% manual del usuario, no se puede acelerar desde acá. Mientras
+tanto, el buscador de MercadoLibre (vía Netlify Function o Railway/n8n)
+sigue bloqueado. Retomar otra parte del proyecto mientras se resuelve.
 
 ## Para retomar mañana (2026-08-06) — EMPEZAR ACÁ
 El buscador de MercadoLibre vía Netlify Functions está armado y desplegado,
